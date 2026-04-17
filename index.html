@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Legal Cards - Karteikarten zum Üben von juristischen Definitionen">
+    <title>Legal Cards | Definitionen üben</title>
+    <style>
+        /* ===== CSS Variables - Dark Mode ===== */
+        :root {
+            --color-primary: #3b82f6;
+            --color-primary-hover: #2563eb;
+            --color-success: #10b981;
+            --color-danger: #ef4444;
+            --color-bg: #0f172a;
+            --color-surface: #1e293b;
+            --color-surface-light: #334155;
+            --color-border: #475569;
+            --color-text: #f1f5f9;
+            --color-text-secondary: #cbd5e1;
+            --color-text-muted: #94a3b8;
+            
+            --spacing-xs: 0.5rem;
+            --spacing-sm: 1rem;
+            --spacing-md: 1.5rem;
+            --spacing-lg: 2rem;
+            
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            
+            --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-normal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+        }
+
+        #app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: var(--spacing-md);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .header__title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: var(--spacing-xs);
+            background: linear-gradient(135deg, var(--color-primary), #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+
+        .header__subtitle {
+            font-size: 0.875rem;
+            color: var(--color-text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* ===== Tabs Navigation ===== */
+        .tabs {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-lg);
+            border-bottom: 1px solid var(--color-border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: var(--spacing-sm) var(--spacing-md);
+            border: none;
+            background: none;
+            color: var(--color-text-muted);
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all var(--transition-fast);
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--color-text-secondary);
+        }
+
+        .tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .progress-section {
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .progress__text {
+            font-size: 0.875rem;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--spacing-sm);
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .progress__bar {
+            height: 6px;
+            background-color: var(--color-surface-light);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .progress__fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-success));
+            width: 0%;
+            transition: width var(--transition-normal);
+            border-radius: var(--radius-md);
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.6);
+        }
+
+        .card-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: var(--spacing-lg);
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 100%;
+            height: 280px;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform var(--transition-normal);
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card__face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-md);
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+
+        .card__front {
+            background: linear-gradient(135deg, var(--color-primary), #1e40af);
+            color: white;
+            border-color: transparent;
+        }
+
+        .card__back {
+            background-color: var(--color-surface-light);
+            color: var(--color-text);
+            transform: rotateY(180deg);
+            border-color: var(--color-success);
+            overflow-y: auto;
+            max-height: 280px;
+            padding-right: var(--spacing-md);
+        }
+
+        /* Scrollbar Styling */
+        .card__back::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .card__back::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .card__back::-webkit-scrollbar-thumb {
+            background: var(--color-border);
+            border-radius: 3px;
+        }
+
+        .card__back::-webkit-scrollbar-thumb:hover {
+            background: var(--color-text-muted);
+        }
+
+        .card__label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            opacity: 0.8;
+            margin-bottom: var(--spacing-sm);
+            font-weight: 600;
+        }
+
+        .card__content {
+            font-size: 1.25rem;
+            font-weight: 500;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .card__front .card__content {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card__back .card__content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .card__hint {
+            font-size: 0.75rem;
+            opacity: 0.6;
+            margin-top: var(--spacing-md);
+            font-style: italic;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--spacing-lg);
+        }
+
+        .empty-state__icon {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .empty-state__title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: var(--spacing-sm);
+            background: linear-gradient(135deg, var(--color-success), #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .empty-state__message {
+            color: var(--color-text-secondary);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .btn {
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-xs);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn--primary {
+            background: linear-gradient(135deg, var(--color-primary), #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn--primary:hover:not(:disabled) {
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn--success {
+            background: linear-gradient(135deg, var(--color-success), #059669);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn--success:hover:not(:disabled) {
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn--secondary {
+            background-color: transparent;
+            color: var(--color-primary);
+            border: 1.5px solid var(--color-primary);
+        }
+
+        .btn--secondary:hover:not(:disabled) {
+            background-color: var(--color-primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn--danger {
+            background: linear-gradient(135deg, var(--color-danger), #dc2626);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn--danger:hover:not(:disabled) {
+            box-shadow: 0 8px 24px rgba(239, 68, 68, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .navigation__info {
+            text-align: center;
+            font-size: 0.875rem;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .stat-card {
+            background-color: var(--color-surface-light);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            text-align: center;
+        }
+
+        .stat-card__value {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-success));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card__label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-text-secondary);
+            margin-top: var(--spacing-xs);
+        }
+
+        .card-list {
+            display: grid;
+            gap: var(--spacing-md);
+        }
+
+        .card-item {
+            background-color: var(--color-surface-light);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+
+        .card-item:hover {
+            border-color: var(--color-primary);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .card-item__term {
+            font-weight: 700;
+            color: var(--color-primary);
+            margin-bottom: var(--spacing-xs);
+            font-size: 0.95rem;
+        }
+
+        .card-item__definition {
+            font-size: 0.875rem;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+
+        .empty-list {
+            text-align: center;
+            padding: var(--spacing-lg);
+            color: var(--color-text-muted);
+        }
+
+        .footer {
+            text-align: center;
+            padding-top: var(--spacing-md);
+            border-top: 1px solid var(--color-border);
+            margin-top: var(--spacing-lg);
+        }
+
+        .footer__text {
+            font-size: 0.75rem;
+            color: var(--color-text-muted);
+            margin-bottom: var(--spacing-md);
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
+            #app {
+                padding: var(--spacing-sm);
+            }
+
+            .header__title {
+                font-size: 1.5rem;
+            }
+
+            .card {
+                height: 240px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <p class="header__subtitle">Definitionen üben</p>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <nav class="tabs" id="tabs">
+            <button class="tab active" data-tab="learn">📚 Lernen</button>
+            <button class="tab" data-tab="learned">✅ Gelernt</button>
+            <button class="tab" data-tab="not-learned">❌ Zum Lernen</button>
+        </nav>
+
+        <!-- LEARN VIEW -->
+        <div class="view active" id="viewLearn">
+            <section class="progress-section">
+                <p class="progress__text" id="progressText">0 von 76 gelernt</p>
+                <div class="progress__bar">
+                    <div class="progress__fill" id="progressFill"></div>
+                </div>
+            </section>
+
+            <section class="card-container" id="cardContainer">
+                <div class="card" id="card">
+                    <div class="card__face card__front">
+                        <span class="card__label">Begriff</span>
+                        <p class="card__content" id="termContent"></p>
+                        <p class="card__hint">Klicke zur Definition</p>
+                    </div>
+                    <div class="card__face card__back">
+                        <span class="card__label">Definition</span>
+                        <p class="card__content" id="definitionContent"></p>
+                        <p class="card__hint">Klicke zum Umdrehen</p>
+                    </div>
+                </div>
+            </section>
+
+            <div id="emptyState" class="empty-state hidden">
+                <div class="empty-state__icon">🎉</div>
+                <h2 class="empty-state__title">Herzlichen Glückwunsch!</h2>
+                <p class="empty-state__message">Du hast alle Karten gemeistert!</p>
+            </div>
+
+            <div class="actions" id="quickActions">
+                <button class="btn btn--success" id="markLearnedBtn">✓ Gewusst</button>
+                <button class="btn btn--primary" id="cardFlipBtn">🔄 Umdrehen</button>
+            </div>
+
+            <div class="button-row" id="navigation">
+                <button class="btn btn--secondary" id="prevBtn">← Vorherige</button>
+                <button class="btn btn--secondary" id="nextBtn">Nächste →</button>
+            </div>
+
+            <div class="navigation__info" id="navigationInfo">Karte 1 von 76</div>
+        </div>
+
+        <!-- LEARNED VIEW -->
+        <div class="view" id="viewLearned">
+            <div class="stats" id="learnedStats"></div>
+            <div class="card-list" id="learnedList"></div>
+            <div class="empty-list" id="learnedEmpty">📭 Noch keine Karten gelernt</div>
+        </div>
+
+        <!-- NOT LEARNED VIEW -->
+        <div class="view" id="viewNotLearned">
+            <div class="stats" id="notLearnedStats"></div>
+            <div class="card-list" id="notLearnedList"></div>
+            <div class="empty-list" id="notLearnedEmpty">📭 Alle Karten sind gelernt!</div>
+        </div>
+
+        <footer class="footer">
+            <p class="footer__text" id="storageInfo"></p>
+            <button class="btn btn--danger" id="resetBtn">🔄 Fortschritt zurücksetzen</button>
+        </footer>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        const CARDS_DATA = [
+            { term: "Kausalität", definition: "Kausal ist jede Tathandlung, die nicht hinweggedacht werden kann, ohne dass der Erfolg in seiner konkreten Gestalt entfiele" },
+            { term: "Tathandlung", definition: "Eine solche setzt ein menschliches, äußerliches und vom Willen getragenes Verhalten voraus." },
+            { term: "Gefährliches Werkzeug", definition: "Ein gefährliches Werkzeug ist jeder Gegenstand, der nach seiner objektiven Beschaffenheit und der konkreten Verwendung im Einzelfall geeignet ist, erhebliche Verletzungen hervorzurufen." },
+            { term: "Vorsatz", definition: "Vorsatz ist der Wille zur Verwirklichung eines Straftatbestands in Kenntnis aller seiner objektiven Umstände" },
+            { term: "Eventualvorsatz", definition: "Nach h.M. ist für den Eventualvorsatz erforderlich und ausreichend, dass der Täter den Erfolgseintritt als möglich und nicht ganz fernliegend erkennt und ihn billigend in Kauf genommen hat" },
+            { term: "Objektive Zurechnung", definition: "Ein Erfolg ist dem Täter zurechenbar, wenn dieser ein rechtlich missbilligtes Risiko geschaffen hat, welches sich im konkreten Taterfolg realisiert" },
+            { term: "Gesundheitsschädigung", definition: "Unter einer Gesundheitsschädigung versteht man das hervorrufen oder steigern eines pathologischen Zustandes, also eines vom Normalzustand der körperlichen Funktionen des Opfers nachteilig abweichenden Zustand" },
+            { term: "Körperliche Misshandlung", definition: "Körperliche Misshandlung ist ein übles, unangemessenes Behandeln, welches das körperliche Wohlbefinden oder die körperliche Unversehrtheit nicht nur unerheblich beeinträchtigt" },
+            { term: "Beschädigung", definition: "Eine Beschädigung ist jede Einwirkung auf eine Sache, die ihre stoffliche Zusammensetzung verändert oder ihre bestimmungsgemäße Brauchbarkeit nicht nur geringfügig beeinträchtigt" },
+            { term: "Angriff", definition: "Angriff ist jede Bedrohung rechtlich geschützter Interessen des Einzelnen durch menschliches Verhalten, gleichgültig ob die Bedrohung bezweckt oder ungewollt ist" },
+            { term: "Unmittelbares Ansetzen zur Tatbestandsverwirklichung", definition: "Unmittelbares Ansetzen zur Tatbestandsverwirklichung liegt vor, wenn der Täter subjektiv die Schwelle zum 'jetzt geht es los' überschreitet und objektiv zur tatbestandsmäßigen Handlung ansetzt, sodass aus seiner Sicht das Rechtsgut konkret gefährdet erscheint und sein Tun ohne wesentliche Zwischenakte in die Erfüllung des Tatbestandes übergeht." },
+            { term: "Mittels einer des Leben gefährdenden Behandlung", definition: "Jede Behandlung, die generell dazu geeignet ist das Leben zu gefährden." },
+            { term: "Fehlgeschlagener Versuch", definition: "Ein Versuch ist fehlgeschlagen, wenn der Täter nach der letzten Ausführungshandlung erkannt hat, dass er mit den ihm zur Verfügung stehenden Mitteln den tatbestandlichen Erfolg nicht oder zumindest nicht ohne zeitlich relevante Zäsur herbeiführen kann." },
+            { term: "Rechtswidrigkeit des Angriffs", definition: "Ein Angriff ist rechtswidrig, wenn der Betroffene ihn nicht zu dulden braucht" },
+            { term: "Gegenwärtigkeit des Angriffs", definition: "Gegenwärtig ist ein Angriff, der unmittelbar bevorsteht, gerade stattfindet oder noch andauert" },
+            { term: "Gift", definition: "Gift ist jede organische oder anorganische Substanz die unter bestimmten Bedingungen chemisch oder chemisch-physikalisch wirkt und im konkreten Fall geeignet ist, die Gesundheit erheblich zu schädigen" },
+            { term: "Beibringen", definition: "Verbindung des Tatmittels mit dem Körper des Opfers, sodass der Stoff seine gesundheitsschädliche Wirkung entfalten kann." },
+            { term: "Andere gesundheitsschädliche Stoffe", definition: "Andere gesundheitsschädliche Stoffe sind solche, die mechanisch, thermisch oder biologisch wirken und im konkreten Fall dazu geeignet sind, die Gesundheit erheblich zu schädigen." },
+            { term: "Waffe", definition: "Gebrauchsbereite Werkzeuge, die zum Angriff oder zur Verteidigung bestimmt sind und geeignet sind erhebliche Verletzungen zu verursachen" },
+            { term: "Anderes nicht zur ordnungsgemäßen Öffnung bestimmtes Werkzeug", definition: "Jedes Gerät oder Hilfsmittel, das geeignet ist auf den Verschlussmechanismus des geschützten Raumes einzuwirken" },
+            { term: "Überfall", definition: "Jeder plötzliche und unerwartete Angriff auf einen Ahnungslosen" },
+            { term: "Hinterlistig", definition: "Hinterlistig ist ein Überfall, wenn der Täter planmäßig seine Verletzungsabsicht verbirgt" },
+            { term: "Freiwillig", definition: "Freiwillig handelt, wer durch autonome Motive zum Rücktritt bewegt wird. (d.h. wer in freier Selbstbestimmung von der Tat ablässt. Unfreiwillig handelt, wer durch heteronome Motive d.h. fremdbestimmt zur Aufgabe der Tat veranlasst wird)" },
+            { term: "Beendeter Versuch", definition: "beendet ist der Versuch, wenn der Täter nach Abschluss der Ausführungshandlung alles getan zu haben glaubt, was nach seiner Vorstellung von der Tat zur Herbeiführung des tatbestandlichen Erfolges notwendig ist, sodass nach seiner Vorstellung der Erfolg ohne weiteres Zutun eintreten kann" },
+            { term: "Unbeendeter Versuch", definition: "unbeendet ist ein Versuch dann, wenn der Täter nach Abschluss der Ausführungshandlung noch nicht alles getan zu haben glaubt, was nach seiner Vorstellung von der Tat zu ihrer Vollendung notwendig ist" },
+            { term: "Falscher Schlüssel", definition: "Falsch ist ein Schlüssel, wenn er von dem Berechtigten überhaupt nicht oder zur Tatzeit nicht mehr zum Öffnen des konkreten Schlosses bestimmt ist." },
+            { term: "Rechtswidrige Zueignungsabsicht", definition: "Zueignung bedeutet die Anmaßung einer eigentümerähnlichen Herrschaftsmacht über die Sache unter endgültigem Ausschluss des Berechtigten um sich oder einen Dritten an dessen Stelle zu setzen." },
+            { term: "Fremde bewegliche Sache", definition: "Sache ist jeder körperliche Gegenstand, unabhängig von seinem Aggregatzustand. Beweglich ist jeder Gegenstand, der fortgeschafft werden kann. Fremd ist eine Sache wenn sie nicht im Alleineigentum des Täters steht und nicht herrenlos ist." },
+            { term: "Aneignungsabsicht", definition: "Die zumindest vorübergehende Einverleibung der Sache selbst oder des durch die Sache verkörperten Sachwertes in das Vermögen des Täters oder eines Dritten." },
+            { term: "Enteignungsvorsatz", definition: "Enteignung ist die dauerhafte Ausschließung des ehemaligen Gewahrsamsinhabers." },
+            { term: "Räumlichkeit", definition: "Räumlichkeit, die einer Person zum ständigen Aufenthalt dient, ohne dass es sich vorrangig um Arbeitsräume handelt" },
+            { term: "Verschlossenes Behältnis", definition: "Ein verschlossenes Raumgebilde, das zur Verwahrung und zur Sicherung von Sachen dient, aber nicht dazu bestimmt ist, von Menschen betreten zu werden. Verschlossen ist das Behältnis, wenn sein Inhalt durch eine Schließvorrichtung gegen einen unbefugten Zugriff von außen besonders gesichert ist." },
+            { term: "Andere Schutzvorrichtungen", definition: "Sind sonstige Vorkehrungen und techn. Mittel, die ihrer Art nach geeignet und dazu bestimmt sind, die Wegnahme einer Sache zumindest erheblich zu erschweren." },
+            { term: "Beisichführen", definition: "der Täter führt die Waffe/ gefährliches Werkzeug bei sich, wenn er den Gegenstand bei Begehung der Tat derart bei sich hat, dass er ihn jederzeit ohne nennenswerten Zeitaufwand zum Einsatz bringen kann" },
+            { term: "Einbrechen", definition: "Das gewaltsame Öffnen einer den Zutritt verwehrenden Umschließung von außen; (diese braucht nicht in ihrer Substanz verletzt zu werden, ein Eintreten in den geöffneten Raum ist nicht erforderlich)" },
+            { term: "Einsteigen", definition: "Jedes Hineingelangen in den Raum durch eine zum ordnungsgemäßen Zutritt nicht bestimmte Öffnung unter Überwindung von Hindernissen, die den Zugang nicht unerheblich erschweren. Der Täter muss nicht mit seinem ganzen Körper einsteigen." },
+            { term: "Eindringen", definition: "Betreten der Räumlichkeit gegen den Willen des Berechtigten" },
+            { term: "Geschäftsräume", definition: "abgeschlossene Verkaufs- und Betriebsstätten, die gewerblichen, künstlerischen, wissenschaftlichen oder ähnlichen Zwecken dienen; auch Nebenräume" },
+            { term: "Befriedetes Besitztum", definition: "eine unbewegliche Sache, die in äußerlich erkennbarer Weise mittels zusammenhängender Schutzwehren gegen das willkürliche Betreten durch andere gesichert ist" },
+            { term: "Geeignet", definition: "Geeignet ist für den Verteidiger ein erreichbares Abwehrmittel, welches eine sofortige und endgültige Beendigung des Angriffs erwarten lässt." },
+            { term: "Erforderlichkeit", definition: "Erforderlich ist eine Verteidigung, die geeignet ist den Angriff abzuwehren und das relativ mildeste Mittel dazu darstellt" },
+            { term: "Gebotenheit", definition: "Eine Handlung ist nicht geboten, wenn dem Angegriffenen ein anderes Verhalten zuzumuten ist." },
+            { term: "Relativ mildestes Mittel", definition: "Stehen dem Verteidiger mehrere gleichwirksame Mittel zur Verfügung, so hat er - wenn ihm Zeit zur Auswahl und zur Einschätzung der Gefährlichkeit bleibt - das relativ mildeste Mittel zu wählen" },
+            { term: "Gewahrsam", definition: "Gewahrsam ist die von einem natürlichen Herrschaftswillen getragene tatsächliche Sachherrschaft." },
+            { term: "Wegnahme", definition: "Wegnahme bedeutet, den Bruch fremden und die Begründung neuen, nicht notwendig tätereigenen Gewahrsams" },
+            { term: "Rw. Zueignungshandlung", definition: "Der Zueignungswille des Täters muss durch eine nach außen erkennbare Handlung manifestiert werden" },
+            { term: "Tatentschluss", definition: "Tatentschluss ist der Vorsatz in Bezug auf die Verwirklichung aller objektiven und subjektiven Merkmale der Tat." },
+            { term: "Verlust des Sehvermögens auf einem Auge oder beiden Augen", definition: "Sehvermögen ist die Fähigkeit Gegenstände zu erkennen" },
+            { term: "Ingebrauchnahme", definition: "Ingebrauchnehmen ist die bestimmungsgemäße Verwendung des Fahrzeuges als Beförderungsmittel zum Zwecke der Fortbewegung, wobei es unerheblich ist, ob dies mit oder ohne Ingangsetzen des Motors geschieht." },
+            { term: "Verlust des Gehörs", definition: "Gehör ist die Fähigkeit artikulierte Laute wahrzunehmen" },
+            { term: "Verlust des Sprechvermögens", definition: "Sprechvermögen ist die Fähigkeit zum artikulierten Reden" },
+            { term: "Verlust der Fortpflanzungsfähigkeit", definition: "Fortplanzungsfähigkeit umfasst sowohl Zeugungsfähigkeit als auch Empfängnisfähigkeit und die Fähigkeit ein Kind auszutragen" },
+            { term: "Verlust oder Unbrauchbarkeit eines wichtigen Gliedes des Körpers", definition: "Nach h.M. jeder nach außen hin in Erscheinung tretende Körperteil , der (durch ein Gelenk) mit dem Körper verbunden ist und für den Gesamtorganismus eine besondere Funktion erfüllt.\n\nDie Wichtigkeit eines Gliedes bestimmt sich nach der allgemeinen Bedeutung für den Gesamtorganismus.\n\nIndividuelle Verhältnisse des Opfers sind nur insoweit relevant als sie sich auf dessen körperliche Verfassung beziehen.\n\nDauernde Gebrauchsunfähigkeit liegt vor, wenn das Glied nicht mehr bestimmungsgemäß eingesetzt werden kann. Sie liegt bereits bei völliger Versteifung vor.\n\nVerloren ist das Glied, wenn es vom Organismus abgetrennt ist" },
+            { term: "Dauernde Entstellung in erheblicher Weise", definition: "Erheblich entstellt ist das Opfer, wenn das Erscheinungsbild durch eine körperliche Verunstaltung wesentlich beeinträchtigt wurde\n\nDauerhaft ist die Entstellung, wenn sie mit einer ständigen oder unbestimmt langen Beeinträchtigung verbunden ist" },
+            { term: "Rechtswidrigkeit der Zueignung", definition: "Die erstrebte Zueignung ist rw, wenn der Täter keinen fälligen einredefreien Anspruch auf die weggenommene Sache hat" },
+            { term: "Bande", definition: "Zusammenschluss von mind. 3 Personen mit dem Willen für eine gewisse Dauer mehrere selbständige, im Einzelnen noch unbestimmte Straftaten zu begehen." },
+            { term: "Gebäude", definition: "Ein durch Wände und Dach begrenztes, mit dem Erdboden fest, wenn auch durch die eigene Schwere, verbundenes Bauwerk" },
+            { term: "Diensträume", definition: "Räume in denen öffentlich-rechtliche Geschäfte erledigt werden, die wenigstens mittelbar in öffentlichen Interesse liegen" },
+            { term: "Umschlossener Raum", definition: "Ein Raumgebilde, das zumindest auch zum Betreten durch Menschen bestimmt ist und mit Vorrichtungen zur Abwehr des Eindringens versehen ist" },
+            { term: "Sich verborgen halten", definition: "Hier versteckt sich der Täter in dem geschützten Raum um anschließend von dort aus einen Diebstahl begehen zu können" },
+            { term: "Gewerbsmäßig", definition: "Handelt der Täter, wenn er sich durch die wiederholte Tatbegehung eine fortlaufende Einnahmequelle von einigem Umfang und einiger Dauer verschaffen möchte." },
+            { term: "Hilflosigkeit", definition: "Wenn jemand aus eigener Kraft nicht gegen die dem Rechtsgut konkret drohenden Gefahren schützen kann." },
+            { term: "Unglücksfall", definition: "Ein plötzlich eintretendes Ereignis, das eine erhebliche Gefahr für Personen oder Sachen mit sich bringt oder zu bringen droht" },
+            { term: "Gemeine Gefahr", definition: "Zustand bei dem die Möglichkeit eines Schadens an Leib oder Leben oder an bedeutenden Sachwerten für unbestimmt viele Personen naheliegt" },
+            { term: "Ausnutzen", definition: "Die infolge der Hilflosigkeit entstandene Lockerung des Eigentumsschutzes als Gelegenheit zur Erleichterung des Diebstahls wahrzunehmen" },
+            { term: "Körperliche Integrität", definition: "Die körperliche Integrität ist beeinträchtigt, wenn es zu einem Substanzverlust kommt, zu einem Ausfall oder Herabsetzung körperlicher Funktionen oder zu körperlichen Verunstaltungen gekommen ist" },
+            { term: "Mit einem anderen Beteiligten gemeinschaftlich", definition: "Die KV ist mit einem anderen gemeinschaftlich begangen, wenn min. zwei Personen , die im Verhältnis der Mittäterschaft oder der Teilnahme zueinander stehen können, am Tatort bzgl. der KV zusammenwirken" },
+            { term: "Festnahmewille", definition: "Der Festnehmende muss in dem Bewusstsein handeln, die Strafverfolgung zu ermöglichen" },
+            { term: "Fluchtverdacht", definition: "Fluchtverdacht liegt vor, wenn nach den erkennbaren Umständen des Falles die Annahme gerechtfertigt ist, der Betroffene werde sich der Verantwortung durch Flucht entziehen, wenn er nicht als bald festgenommen wird." },
+            { term: "Frisch", definition: "Die Tat ist frisch, wenn ein räumlicher & zeitlicher Zusammenhang mit der Tat besteht" },
+            { term: "Tat", definition: "Bei der Tat muss es sich um eine rechtswidrige, versuchte oder vollendete Straftat handeln" },
+            { term: "Gegenwärtige Gefahr", definition: "Eine gegenwärtige Gefahr besteht, wenn zur Abwendung der Gefahr für das Rechtsgut sofortige Abhilfe erforderlich ist" },
+            { term: "Drohende Gefahr", definition: "Drohende Gefahr liegt vor, wenn eine auf tatsächliche Umstände gegründete Wahrscheinlichkeit für den Eintritt eines Schadens besteht." },
+            { term: "Wohnung", definition: "Wohnung ist eine Räumlichkeit, deren Hauptzweck darin besteht, Menschen zur ständigen Unterkunft zu dienen. Saison oder reisebedingte Nutzung reicht aus." }
+        ];
+
+        const STORAGE_KEY = "legalCards_learned";
+
+        // ===== STATE =====
+        let state = {
+            currentIndex: 0,
+            isFlipped: false,
+            learnedCards: [],
+            currentView: "learn", // learn, learned, not-learned
+        };
+
+        // ===== DOM ELEMENTS =====
+        const card = document.getElementById("card");
+        const termContent = document.getElementById("termContent");
+        const definitionContent = document.getElementById("definitionContent");
+        const progressFill = document.getElementById("progressFill");
+        const progressText = document.getElementById("progressText");
+        const navigationInfo = document.getElementById("navigationInfo");
+        const storageInfo = document.getElementById("storageInfo");
+        const cardContainer = document.getElementById("cardContainer");
+        const quickActions = document.getElementById("quickActions");
+        const navigation = document.getElementById("navigation");
+        const emptyState = document.getElementById("emptyState");
+
+        const btnMarkLearned = document.getElementById("markLearnedBtn");
+        const btnFlip = document.getElementById("cardFlipBtn");
+        const btnPrev = document.getElementById("prevBtn");
+        const btnNext = document.getElementById("nextBtn");
+        const btnReset = document.getElementById("resetBtn");
+
+        // Tab elements
+        const tabs = document.querySelectorAll(".tab");
+        const viewLearn = document.getElementById("viewLearn");
+        const viewLearned = document.getElementById("viewLearned");
+        const viewNotLearned = document.getElementById("viewNotLearned");
+        const learnedList = document.getElementById("learnedList");
+        const notLearnedList = document.getElementById("notLearnedList");
+        const learnedEmpty = document.getElementById("learnedEmpty");
+        const notLearnedEmpty = document.getElementById("notLearnedEmpty");
+        const learnedStats = document.getElementById("learnedStats");
+        const notLearnedStats = document.getElementById("notLearnedStats");
+
+        // ===== INITIALIZATION =====
+        function init() {
+            console.log("🚀 App initializing...");
+            console.log("Buttons found:", { btnFlip, btnMarkLearned, btnPrev, btnNext, btnReset });
+            
+            loadState();
+            attachEventListeners();
+            render();
+            
+            console.log("✅ App initialized successfully!");
+        }
+
+        function attachEventListeners() {
+            console.log("Attaching event listeners...");
+            
+            card?.addEventListener("click", () => {
+                console.log("📌 Card clicked!");
+                handleFlip();
+            });
+            
+            btnFlip?.addEventListener("click", () => {
+                console.log("🔄 Flip button clicked!");
+                handleFlip();
+            });
+            
+            btnMarkLearned?.addEventListener("click", () => {
+                console.log("✓ Mark learned button clicked!");
+                handleMarkLearned();
+            });
+            
+            btnPrev?.addEventListener("click", () => {
+                console.log("← Previous button clicked!");
+                handlePrevious();
+            });
+            
+            btnNext?.addEventListener("click", () => {
+                console.log("→ Next button clicked!");
+                handleNext();
+            });
+            
+            btnReset?.addEventListener("click", () => {
+                console.log("🔄 Reset button clicked!");
+                handleReset();
+            });
+
+            // Tab Navigation
+            tabs.forEach(tab => {
+                tab.addEventListener("click", () => {
+                    const tabName = tab.dataset.tab;
+                    console.log(`📑 Switched to tab: ${tabName}`);
+                    switchTab(tabName);
+                });
+            });
+            
+            document.addEventListener("keydown", handleKeyboard);
+            console.log("✅ Event listeners attached!");
+        }
+
+        // ===== EVENT HANDLERS =====
+        function handleFlip() {
+            state.isFlipped = !state.isFlipped;
+            render();
+        }
+
+        function handleMarkLearned() {
+            if (getAvailableCards().length > 0) {
+                const allCards = CARDS_DATA;
+                const availableCards = getAvailableCards();
+                const currentCard = availableCards[state.currentIndex];
+                const cardIndex = allCards.indexOf(currentCard);
+                
+                if (!state.learnedCards.includes(cardIndex)) {
+                    state.learnedCards.push(cardIndex);
+                    state.learnedCards.sort((a, b) => a - b);
+                    saveState();
+                    
+                    if (state.currentIndex >= getAvailableCards().length && getAvailableCards().length > 0) {
+                        state.currentIndex = getAvailableCards().length - 1;
+                    }
+                    
+                    state.isFlipped = false;
+                    render();
+                }
+            }
+        }
+
+        function handlePrevious() {
+            if (state.currentIndex > 0) {
+                state.currentIndex--;
+                state.isFlipped = false;
+                render();
+            }
+        }
+
+        function handleNext() {
+            if (state.currentIndex < getAvailableCards().length - 1) {
+                state.currentIndex++;
+                state.isFlipped = false;
+                render();
+            }
+        }
+
+        function handleReset() {
+            if (confirm("Möchtest du wirklich deinen Lernfortschritt zurücksetzen?")) {
+                state.learnedCards = [];
+                state.currentIndex = 0;
+                state.isFlipped = false;
+                saveState();
+                render();
+            }
+        }
+
+        function handleKeyboard(event) {
+            if (!getAvailableCards().length) return;
+            
+            if (event.key === " ") {
+                event.preventDefault();
+                handleFlip();
+            } else if (event.key === "Enter") {
+                event.preventDefault();
+                handleMarkLearned();
+            } else if (event.key === "ArrowLeft") {
+                handlePrevious();
+            } else if (event.key === "ArrowRight") {
+                handleNext();
+            }
+        }
+
+        // ===== STATE MANAGEMENT =====
+        function loadState() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                state.learnedCards = JSON.parse(stored);
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.learnedCards));
+        }
+
+        function getAvailableCards() {
+            return CARDS_DATA.filter((_, index) => !state.learnedCards.includes(index));
+        }
+
+        // ===== RENDERING =====
+        function render() {
+            const available = getAvailableCards();
+            
+            if (state.currentView === "learn") {
+                viewLearn.classList.add("active");
+                viewLearned.classList.remove("active");
+                viewNotLearned.classList.remove("active");
+                
+                if (available.length === 0) {
+                    renderEmpty();
+                } else {
+                    renderCard();
+                    updateProgress();
+                    updateNavigation();
+                    updateButtonStates();
+                }
+            } else if (state.currentView === "learned") {
+                viewLearn.classList.remove("active");
+                viewLearned.classList.add("active");
+                viewNotLearned.classList.remove("active");
+                renderLearnedView();
+            } else if (state.currentView === "not-learned") {
+                viewLearn.classList.remove("active");
+                viewLearned.classList.remove("active");
+                viewNotLearned.classList.add("active");
+                renderNotLearnedView();
+            }
+        }
+
+        function switchTab(tabName) {
+            state.currentView = tabName;
+            
+            // Update active tab button
+            tabs.forEach(tab => {
+                tab.classList.remove("active");
+                if (tab.dataset.tab === tabName) {
+                    tab.classList.add("active");
+                }
+            });
+            
+            render();
+        }
+
+        function renderLearnedView() {
+            const learned = state.learnedCards.map(idx => CARDS_DATA[idx]);
+            
+            learnedEmpty.classList.toggle("hidden", learned.length > 0);
+            learnedList.classList.toggle("hidden", learned.length === 0);
+            learnedStats.classList.toggle("hidden", learned.length === 0);
+            
+            if (learned.length > 0) {
+                learnedStats.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-card__value">${learned.length}</div>
+                        <div class="stat-card__label">Karten gelernt</div>
+                    </div>
+                `;
+
+                learnedList.innerHTML = learned.map(card => `
+                    <div class="card-item">
+                        <div class="card-item__term">📌 ${card.term}</div>
+                        <div class="card-item__definition">${card.definition}</div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function renderNotLearnedView() {
+            const notLearned = getAvailableCards();
+            
+            notLearnedEmpty.classList.toggle("hidden", notLearned.length > 0);
+            notLearnedList.classList.toggle("hidden", notLearned.length === 0);
+            notLearnedStats.classList.toggle("hidden", notLearned.length === 0);
+            
+            if (notLearned.length > 0) {
+                notLearnedStats.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-card__value">${notLearned.length}</div>
+                        <div class="stat-card__label">Noch zu lernen</div>
+                    </div>
+                `;
+
+                notLearnedList.innerHTML = notLearned.map(card => `
+                    <div class="card-item">
+                        <div class="card-item__term">📚 ${card.term}</div>
+                        <div class="card-item__definition">${card.definition}</div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function renderCard() {
+            cardContainer.classList.remove("hidden");
+            quickActions.classList.remove("hidden");
+            navigation.classList.remove("hidden");
+            emptyState.classList.add("hidden");
+
+            const available = getAvailableCards();
+            const currentCard = available[state.currentIndex];
+
+            termContent.textContent = currentCard.term;
+            definitionContent.textContent = currentCard.definition;
+
+            card.classList.toggle("is-flipped", state.isFlipped);
+        }
+
+        function renderEmpty() {
+            cardContainer.classList.add("hidden");
+            quickActions.classList.add("hidden");
+            navigation.classList.add("hidden");
+            emptyState.classList.remove("hidden");
+            updateProgress();
+            storageInfo.textContent = `Alle ${CARDS_DATA.length} Karten gelernt! 🎓`;
+        }
+
+        function updateProgress() {
+            const learned = state.learnedCards.length;
+            const total = CARDS_DATA.length;
+            const percentage = (learned / total) * 100;
+
+            progressText.textContent = `${learned} von ${total} gelernt`;
+            progressFill.style.width = `${percentage}%`;
+            storageInfo.textContent = `Fortschritt: ${learned} von ${total} Definitionen gelernt`;
+        }
+
+        function updateNavigation() {
+            const available = getAvailableCards();
+            const current = state.currentIndex + 1;
+            navigationInfo.textContent = `Karte ${current} von ${available.length}`;
+        }
+
+        function updateButtonStates() {
+            const available = getAvailableCards();
+            btnPrev.disabled = state.currentIndex === 0;
+            btnNext.disabled = state.currentIndex === available.length - 1;
+        }
+
+        // ===== START =====
+        init();
+    </script>
+</body>
+</html>
