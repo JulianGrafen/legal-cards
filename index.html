@@ -468,7 +468,7 @@
             #app {
                 padding: var(--spacing-sm);
             }
-
+s
             .header__title {
                 font-size: 1.5rem;
             }
@@ -642,6 +642,7 @@
             isFlipped: false,
             learnedCards: [],
             currentView: "learn", // learn, learned, not-learned
+            cardOrder: [] // Array mit gemischten Karten-Indizes
         };
 
         // ===== DOM ELEMENTS =====
@@ -676,14 +677,26 @@
         const notLearnedStats = document.getElementById("notLearnedStats");
 
         // ===== INITIALIZATION =====
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
         function init() {
             console.log("🚀 App initializing...");
             console.log("Buttons found:", { btnFlip, btnMarkLearned, btnPrev, btnNext, btnReset });
-            
+
             loadState();
+            if (!state.cardOrder || state.cardOrder.length !== CARDS_DATA.length) {
+                // Initiales Mischen
+                state.cardOrder = shuffleArray([...Array(CARDS_DATA.length).keys()]);
+            }
             attachEventListeners();
             render();
-            
+
             console.log("✅ App initialized successfully!");
         }
 
@@ -782,6 +795,7 @@
                 state.learnedCards = [];
                 state.currentIndex = 0;
                 state.isFlipped = false;
+                state.cardOrder = shuffleArray([...Array(CARDS_DATA.length).keys()]);
                 saveState();
                 render();
             }
@@ -816,7 +830,10 @@
         }
 
         function getAvailableCards() {
-            return CARDS_DATA.filter((_, index) => !state.learnedCards.includes(index));
+            // Nur Karten, die noch nicht gelernt wurden, in der gemischten Reihenfolge
+            return state.cardOrder
+                .filter(idx => !state.learnedCards.includes(idx))
+                .map(idx => CARDS_DATA[idx]);
         }
 
         // ===== RENDERING =====
